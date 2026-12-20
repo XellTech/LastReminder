@@ -38,6 +38,7 @@ void Audio::shutdown() {
 }
 
 void Audio::setListener(Vec2 pos, int mapId) {
+    if (!initialized) return;
     std::lock_guard<std::mutex> lock(M(mutex)->m);
     listener = pos;
     listenerMap = mapId;

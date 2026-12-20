@@ -69,7 +69,6 @@ public:
     void useHeldItem();
     void waterFlowers();
     void doCleaning(PropKind kind);
-    void enterDoor(const Prop& door);
     void talkTo(Npc& n);
     void observeArea();
 
@@ -126,6 +125,11 @@ public:
     std::vector<std::string> firedTriggers;
     bool triggerFired(const std::string& id) const;
     void markTrigger(const std::string& id);
+
+    // Бесшовный мир: плавные переходы (крыши и комнаты по зданиям)
+    std::vector<f32> roofFade;                 // 1 = крыша видна, 0 = игрок внутри
+    std::vector<std::vector<f32>> roomFade;    // затемнение неактивных комнат
+    f32 exteriorDim = 0.0f;                    // затемнение улицы из помещения
 };
 
 extern Game g_game;

@@ -140,7 +140,7 @@ bool Game::loadFrom(const char* path) {
     };
     auto vi = [&](const std::string& s) { return atoi(s.c_str()); };
     while (nextLine(toks)) {
-        if (toks.empty()) continue;
+        if (toks.size() < 2) continue; // обрезанная/пустая строка
         const std::string& k = toks[0];
         if (k == "day") p.day = vi(toks[1]);
         else if (k == "minutes") p.minutes = (f32)vi(toks[1]);
@@ -164,6 +164,7 @@ bool Game::loadFrom(const char* path) {
             p.wardrobe.clear();
             for (size_t i = 1; i < toks.size(); i++) p.wardrobe.push_back((Item)vi(toks[i]));
         } else if (k == "note") {
+            if (toks.size() < 6) continue;
             Note n;
             n.day = vi(toks[1]);
             n.minutes = vi(toks[2]);
@@ -207,6 +208,7 @@ bool Game::loadFrom(const char* path) {
         else if (k == "oldcharged") p.oldPhoneCharged = vi(toks[1]) != 0;
         else if (k == "oldread") p.oldPhoneRead = vi(toks[1]) != 0;
         else if (k == "witness") {
+            if (toks.size() < 5) continue;
             WitnessFact w;
             w.npcId = vi(toks[1]);
             w.day = vi(toks[2]);
@@ -216,10 +218,13 @@ bool Game::loadFrom(const char* path) {
         } else if (k == "trigger") {
             firedTriggers.push_back(unesc(toks[1]));
         } else if (k == "stain") {
+            if (toks.size() < 3) continue;
             p.floorStains.push_back(Vec2{(f32)vi(toks[1]), (f32)vi(toks[2])});
         } else if (k == "stains") {
+            if (toks.size() < 3) continue;
             p.stainMap = vi(toks[2]);
         } else if (k == "npc") {
+            if (toks.size() < 7) continue;
             int id = vi(toks[1]);
             Npc* n = g_npcs.byId(id);
             if (n) {

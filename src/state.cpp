@@ -18,7 +18,7 @@ const char* itemName(Item it) {
     case Item::OfficerNote: return "Записка офицера";
     case Item::DoctorNote: return "Записка врача";
     case Item::Article: return "Статья";
-    case Item::EmilMessage: return "Сообщение Эмиля";
+    case Item::EmilMessage: return "Старое сообщение";
     case Item::CameraShot: return "Острый снимок";
     case Item::Uniform: return "Форма";
     case Item::Clothes: return "Одежда";
@@ -41,7 +41,7 @@ bool itemIsClue(Item it) {
 
 const char* clueName(int c) {
     switch (c) {
-    case CLUE_EMIL_MESSAGE: return "1. Сообщение Эмиля (старый телефон)";
+    case CLUE_EMIL_MESSAGE: return "1. Сообщение с чужого телефона";
     case CLUE_PHOTO: return "2. Фото (сцена с матерью)";
     case CLUE_MEMORIAL: return "3. Мемориал (Lindenstraße)";
     case CLUE_DIARY: return "4. Дневник Эмиля";

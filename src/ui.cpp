@@ -40,13 +40,47 @@ void drawTile(Renderer& r, int tx, int ty, u8 t, Vec2 cam) {
     case T_GRAVEL: {
         Color c = mixc(rgba(120, 112, 96), rgba(134, 126, 110), noise(tx, ty) / 255.0f);
         r.drawWorldRect(x, y, TILE, TILE, c);
+        if (noise(tx, ty) > 150) r.drawWorldRect(x + 3, y + 9, 2, 2, rgba(104, 96, 84));
         break;
     }
-    case T_FLOOR_WOOD:
-        r.drawWorldRect(x, y, TILE, TILE, rgba(128, 96, 66));
+    case T_DIRT: {
+        Color c = mixc(rgba(110, 88, 66), rgba(124, 100, 76), noise(tx, ty) / 255.0f);
+        r.drawWorldRect(x, y, TILE, TILE, c);
+        break;
+    }
+    case T_CROSSWALK: {
+        r.drawWorldRect(x, y, TILE, TILE, rgba(64, 66, 72));
+        if (ty % 2 == 0) r.drawWorldRect(x, y + 3, TILE, 3, rgba(196, 196, 192));
+        else r.drawWorldRect(x, y + 10, TILE, 3, rgba(196, 196, 192));
+        break;
+    }
+    case T_PUDDLE: {
+        r.drawWorldRect(x, y, TILE, TILE, mixc(rgba(64, 66, 72), rgba(72, 74, 80), noise(tx, ty) / 255.0f));
+        r.drawWorldCircle(x + 8, y + 9, 6, rgba(96, 110, 128));
+        r.drawWorldCircle(x + 8, y + 8, 4, rgba(120, 136, 156));
+        break;
+    }
+    case T_POND: {
+        r.drawWorldRect(x, y, TILE, TILE, rgba(58, 92, 110));
+        r.drawWorldRect(x, y, TILE, 1, rgba(48, 76, 92));
+        if (noise(tx, ty) > 140) r.drawWorldRect(x + 4, y + 7, 8, 1, rgba(110, 148, 168));
+        break;
+    }
+    case T_FLOOR_WOOD: {
+        Color c = mixc(rgba(128, 96, 66), rgba(138, 106, 74), noise(tx, ty) / 255.0f);
+        r.drawWorldRect(x, y, TILE, TILE, c);
         r.drawWorldRect(x, y + TILE - 1, TILE, 1, rgba(110, 82, 56));
+        r.drawWorldRect(x + ((tx % 2) ? 0 : 8), y, 1, TILE, rgba(114, 86, 58));
         if (noise(tx, ty) > 128) r.drawWorldRect(x + 2, y + 6, 10, 1, rgba(118, 88, 60));
         break;
+    }
+    case T_PLANKS: {
+        r.drawWorldRect(x, y, TILE, TILE, rgba(116, 92, 68));
+        r.drawWorldRect(x, y + 7, TILE, 1, rgba(96, 74, 54));
+        r.drawWorldRect(x, y + 15, TILE, 1, rgba(96, 74, 54));
+        if (noise(tx, ty) > 160) r.drawWorldRect(x + 4, y + 3, 6, 1, rgba(104, 82, 60));
+        break;
+    }
     case T_FLOOR_TILE:
         r.drawWorldRect(x, y, TILE, TILE, rgba(176, 176, 180));
         r.drawWorldRect(x, y, TILE, 1, rgba(156, 156, 162));
@@ -64,6 +98,19 @@ void drawTile(Renderer& r, int tx, int ty, u8 t, Vec2 cam) {
         r.drawWorldRect(x, y, TILE, TILE, base);
         r.drawWorldRect(x, y, TILE, 3, mulc(base, 1.18f));
         r.drawWorldRect(x, y + TILE - 3, TILE, 3, mulc(base, 0.82f));
+        break;
+    }
+    case T_WALL_BRICK: {
+        r.drawWorldRect(x, y, TILE, TILE, rgba(128, 74, 62));
+        // Кирпичная кладка.
+        for (int row = 0; row < 3; row++) {
+            int yy = y + row * 6;
+            r.drawWorldRect(x, yy, TILE, 1, rgba(186, 178, 168));
+            int off = ((tx + row) % 2) * 8;
+            r.drawWorldRect(x + off, yy, 1, 6, rgba(186, 178, 168));
+            r.drawWorldRect(x + ((off + 8) % TILE), yy, 1, 6, rgba(186, 178, 168));
+        }
+        r.drawWorldRect(x, y, TILE, 2, mulc(rgba(128, 74, 62), 1.15f));
         break;
     }
     case T_FENCE:
@@ -130,11 +177,19 @@ void drawTile(Renderer& r, int tx, int ty, u8 t, Vec2 cam) {
         r.drawWorldRect(x + 3, y + 3, 4, 4, rgba(220, 210, 180));
         r.drawWorldRect(x + 9, y + 5, 4, 4, rgba(200, 190, 170));
         break;
-    case T_TREE:
+    case T_TREE: {
         r.drawWorldRect(x, y, TILE, TILE, rgba(74, 104, 62));
         r.drawWorldRect(x + 6, y + 8, 4, 8, rgba(96, 72, 50));
         r.drawWorldCircle(x + TILE / 2, y + 6, 8, rgba(52, 92, 52));
         r.drawWorldCircle(x + TILE / 2 - 3, y + 4, 5, rgba(64, 108, 58));
+        break;
+    }
+    case T_PINE:
+        r.drawWorldRect(x, y, TILE, TILE, rgba(74, 104, 62));
+        r.drawWorldRect(x + 7, y + 10, 2, 6, rgba(92, 70, 50));
+        r.drawWorldRect(x + 4, y + 6, 8, 5, rgba(38, 76, 48));
+        r.drawWorldRect(x + 5, y + 2, 6, 5, rgba(46, 88, 54));
+        r.drawWorldRect(x + 6, y, 4, 3, rgba(54, 100, 60));
         break;
     case T_BUSH:
         r.drawWorldRect(x, y, TILE, TILE, rgba(74, 104, 62));
@@ -172,10 +227,6 @@ void drawTile(Renderer& r, int tx, int ty, u8 t, Vec2 cam) {
     case T_RUG:
         r.drawWorldRect(x, y, TILE, TILE, rgba(110, 76, 82));
         break;
-    case T_GRAVE:
-        r.drawWorldRect(x, y, TILE, TILE, rgba(74, 104, 62));
-        r.drawWorldRect(x + 3, y + 3, 10, 12, rgba(130, 128, 126));
-        break;
     case T_CAR:
         r.drawWorldRect(x, y, TILE, TILE, rgba(74, 104, 62));
         r.drawWorldRect(x + 1, y + 3, TILE - 2, 10, rgba(90, 100, 130));
@@ -197,6 +248,24 @@ void drawTile(Renderer& r, int tx, int ty, u8 t, Vec2 cam) {
     (void)cam;
 }
 
+// Название района по MAP_* (для миникарты).
+std::string regionName(int r) {
+    switch (r) {
+    case MAP_HOSPITAL: return "Поликлиника";
+    case MAP_SCHOOL: return "Колледж";
+    case MAP_PARK: return "Парк";
+    case MAP_LIBRARY: return "Библиотека";
+    case MAP_POLICE: return "Участок";
+    case MAP_EMILHOUSE: return "Дом друга";
+    case MAP_KYLEHOUSE: return "Дом Кайла";
+    case MAP_HOUSE: return "Дом Келлеров";
+    case MAP_LINDEN: return "Lindenstraße";
+    case MAP_DEPTHS: return "Глубины";
+    case MAP_DISTRICT: return "Жилой район";
+    default: return "Центр";
+    }
+}
+
 const char* itemDesc(Item it) {
     switch (it) {
     case Item::Phone: return "Смартфон: часы, заметки, фото";
@@ -213,7 +282,7 @@ const char* itemDesc(Item it) {
     case Item::OfficerNote: return "Записка офицера.";
     case Item::DoctorNote: return "Записка врача.";
     case Item::Article: return "Статья о закрытом деле.";
-    case Item::EmilMessage: return "Сообщение Эмиля.";
+    case Item::EmilMessage: return "Старое сообщение. Чужое. Знакомое.";
     case Item::CameraShot: return "Острый снимок.";
     case Item::Uniform: return "Форма.";
     case Item::Clothes: return "Комплект одежды.";
@@ -267,10 +336,37 @@ void Game::draw(Renderer& r) {
         return;
     }
 
-    // ---------- Мир ----------
-    const Map& m = g_world.map(p.mapId);
+    // ---------- Мир (бесшовный) ----------
+    const Map& m = g_world.map();
     Vec2 camCenter = p.pos;
     r.setCamera(camCenter, m.w, m.h);
+
+    // Синхронизируем плавные переходы крыш/комнат.
+    const Building* inside = m.buildingAt(p.pos.x, p.pos.y);
+    {
+        int nb = (int)m.buildings.size();
+        if ((int)roofFade.size() != nb) {
+            roofFade.assign(nb, 1.0f);
+            roomFade.clear();
+            for (auto& b : m.buildings) roomFade.push_back(std::vector<f32>(b.rooms.size(), 1.0f));
+        }
+        const f32 k = 0.16f; // скорость затухания (~0.3 с)
+        for (int i = 0; i < nb; i++) {
+            f32 target = (inside == &m.buildings[i]) ? 0.0f : 1.0f;
+            roofFade[i] += (target - roofFade[i]) * k;
+            if (roofFade[i] < 0.004f) roofFade[i] = 0.0f;
+            for (size_t ri = 0; ri < m.buildings[i].rooms.size(); ri++) {
+                auto& R = m.buildings[i].rooms[ri];
+                bool inRoom = inside == &m.buildings[i] &&
+                              p.pos.x >= R.x * TILE && p.pos.x < (R.x + R.w) * TILE &&
+                              p.pos.y >= R.y * TILE && p.pos.y < (R.y + R.h) * TILE;
+                f32 rt = (inside != &m.buildings[i]) ? 1.0f : (inRoom ? 0.0f : 0.55f);
+                roomFade[i][ri] += (rt - roomFade[i][ri]) * k;
+            }
+        }
+        f32 dimTarget = inside ? 0.55f : 0.0f;
+        exteriorDim += (dimTarget - exteriorDim) * k;
+    }
 
     // Видимые тайлы.
     Vec2 topLeft = r.screenToWorld({0, 0});
@@ -290,9 +386,11 @@ void Game::draw(Renderer& r) {
         }
     }
 
-    // NPC.
+    // NPC (весь мир живой: рисуем всех в поле зрения, крыши скрывают лишнее).
     for (auto& n : g_npcs.all()) {
-        if (!n.alive || n.mapId != p.mapId) continue;
+        if (!n.alive) continue;
+        Vec2 sp = r.worldToScreen(n.pos + Vec2{0, 8});
+        if (sp.x < -60 || sp.x > VIEW_W + 60 || sp.y < -60 || sp.y > VIEW_H + 60) continue;
         Vec2 feet = n.pos + Vec2{0, 8};
         int dir = 0;
         if (std::fabs(n.facing.x) > std::fabs(n.facing.y)) dir = n.facing.x > 0 ? 2 : 1;
@@ -319,11 +417,77 @@ void Game::draw(Renderer& r) {
                        1.0f, p.hidden);
     }
 
+    // ---------- Крыши (бесшовный переход: плавное исчезновение над игроком) ----------
+    {
+        auto drawRoof = [&r](const Building& b, f32 alpha) {
+            if (alpha <= 0.01f) return;
+            u8 a = (u8)(alpha * 255.0f);
+            f32 x = (f32)(b.x * TILE), y = (f32)(b.y * TILE);
+            f32 w = (f32)(b.w * TILE), h = (f32)(b.h * TILE);
+            // Основной цвет крыши по стилю.
+            Color base;
+            switch (b.roof) {
+            case 1: base = rgba(96, 100, 110, a); break;   // плоская — серый
+            case 2: base = rgba(86, 96, 104, a); break;    // фальц — сине-серый
+            case 3: base = rgba(112, 84, 64, a); break;    // навес — дерево
+            default: base = rgba(118, 74, 62, a); break;   // двускатная — черепица
+            }
+            r.drawWorldRect(x, y, w, h, base);
+            // Свесы и тень сверху.
+            r.drawWorldRect(x, y, w, 8, mulc(base, 1.12f));
+            r.drawWorldRect(x, y + h - 10, w, 10, mulc(base, 0.86f));
+            if (b.roof == 0) {
+                // Двускатная: конёк.
+                r.drawWorldRect(x, y + h * 0.42f, w, 10, mulc(base, 1.18f));
+                r.drawWorldRect(x, y + h * 0.42f + 10, w, 4, mulc(base, 0.8f));
+            } else if (b.roof == 1) {
+                // Плоская: вентиляция.
+                r.drawWorldRect(x + w * 0.2f, y + h * 0.3f, 40, 24, mulc(base, 0.85f));
+                r.drawWorldRect(x + w * 0.6f, y + h * 0.55f, 32, 20, mulc(base, 0.85f));
+            } else if (b.roof == 3) {
+                // Навес: полосы шифера.
+                for (f32 sx = 0; sx < w; sx += 48)
+                    r.drawWorldRect(x + sx, y, 3, h, mulc(base, 0.9f));
+            }
+        };
+        // Чужие крыши — непрозрачные (мир за ними продолжает жить).
+        for (size_t i = 0; i < m.buildings.size(); i++) {
+            if (inside == &m.buildings[i]) continue;
+            drawRoof(m.buildings[i], 1.0f);
+        }
+        // Своя крыша — плавно тает.
+        if (inside) drawRoof(*inside, roofFade[(size_t)(inside - &m.buildings[0])]);
+    }
+
+    // ---------- Затемнение улицы из помещения + комнатные фейды ----------
+    if (inside && exteriorDim > 0.01f) {
+        u8 a = (u8)(exteriorDim * 210);
+        f32 x = (f32)(inside->x * TILE), y = (f32)(inside->y * TILE);
+        f32 w = (f32)(inside->w * TILE), h = (f32)(inside->h * TILE);
+        // Четыре прямоугольника вокруг текущего здания.
+        r.drawWorldRect(-2000, -2000, 2000 + x, 8000, rgba(8, 10, 16, a));
+        r.drawWorldRect(x + w, -2000, 8000, 8000, rgba(8, 10, 16, a));
+        r.drawWorldRect(x, -2000, w, 2000 + y, rgba(8, 10, 16, a));
+        r.drawWorldRect(x, y + h, w, 8000, rgba(8, 10, 16, a));
+    }
+    if (inside) {
+        size_t bi = (size_t)(inside - &m.buildings[0]);
+        for (size_t ri = 0; ri < inside->rooms.size(); ri++) {
+            f32 rf = roomFade[bi][ri];
+            if (rf < 0.02f) continue;
+            auto& R = inside->rooms[ri];
+            u8 a = (u8)(rf * 150);
+            r.drawWorldRect((f32)(R.x * TILE), (f32)(R.y * TILE),
+                            (f32)(R.w * TILE), (f32)(R.h * TILE), rgba(8, 10, 16, a));
+        }
+    }
+
     // ---------- Освещение ----------
     {
         int lw = VIEW_W / 26 + 1, lh = VIEW_H / 26 + 1;
         std::vector<f32> light((size_t)lw * lh, 0);
         f32 base = dayLight() * m.lightBase;
+        if (inside) base = std::max(base, 0.82f); // интерьер освещён всегда
         for (int gy = 0; gy < lh; gy++) {
             for (int gx = 0; gx < lw; gx++) {
                 Vec2 w = r.screenToWorld({(f32)(gx * 26), (f32)(gy * 26)});
@@ -469,10 +633,10 @@ void Game::draw(Renderer& r) {
         r.textCentered(r.fontBig(), px + pw / 2, py + 34, clockStr().c_str(), rgba(220, 224, 236));
         r.textCentered(r.fontSmall(), px + pw / 2, py + 96,
                        fmt("День %d из 10", p.day).c_str(), rgba(130, 138, 158));
-        const char* tabs[] = {"Часы", "Заметки", "Сообщения", "Фото"};
-        for (int i = 0; i < 4; i++) {
+        const char* tabs[] = {"Часы", "Заметки", "Сообщения", "Фото", "Карта"};
+        for (int i = 0; i < 5; i++) {
             Color c = i == phoneTab ? rgba(230, 228, 210) : rgba(110, 116, 132);
-            r.text(r.fontSmall(), px + 30 + i * 110, py + 130, tabs[i], c);
+            r.text(r.fontSmall(), px + 20 + i * 88, py + 130, tabs[i], c);
         }
         r.fillRect(px + 20, py + 150, pw - 40, 1, rgba(80, 86, 104));
         int yy = py + 180;
@@ -496,20 +660,76 @@ void Game::draw(Renderer& r) {
         } else if (phoneTab == 2) {
             if (p.oldPhoneRead) {
                 r.textWrapped(r.fontMain(), px + 30, yy, pw - 60,
-                              "Сообщение Эмиля (старый телефон): «Зайду в ларёк на пятнадцать минут. "
+                              "Сообщение (старый телефон): «Зайду в ларёк на пятнадцать минут. "
                               "Lindenstraße. Угол.»", rgba(200, 200, 210));
             } else {
                 r.textWrapped(r.fontMain(), px + 30, yy, pw - 60,
                               "Сообщений нет. Старый телефон ещё не прочитан.",
                               rgba(150, 156, 172));
             }
-        } else {
+        } else if (phoneTab == 3) {
             if (p.clues[CLUE_PHOTO]) {
                 r.textWrapped(r.fontMain(), px + 30, yy, pw - 60,
                               "Фото: двое у стены. Один — ты. Второй — он. Снимок дрожит, как руки матери.",
                               rgba(190, 192, 204));
             } else {
                 r.text(r.fontMain(), px + 30, yy, "Фото пока нет.", rgba(150, 156, 172));
+            }
+        } else {
+            // Миникарта города (§14.5): крыши зданий, дороги, ты сам.
+            {
+                int mx = px + 30, my = yy - 10;
+                int mw = pw - 60, mh = 330;
+                r.fillRect(mx, my, mw, mh, rgba(30, 34, 30));
+                f32 s = std::min((f32)mw / (200 * TILE), (f32)mh / (150 * TILE));
+                auto toMapX = [&](f32 wx) { return mx + (int)(wx * s); };
+                auto toMapY = [&](f32 wy) { return my + (int)(wy * s); };
+                const Map& mm = g_world.map();
+                // Районы: парк, Глубины, Lindenstraße.
+                r.fillRect(toMapX(56 * TILE), toMapY(26 * TILE),
+                           (int)(78 * TILE * s), (int)(32 * TILE * s), rgba(38, 56, 38));
+                r.fillRect(toMapX(152 * TILE), toMapY(112 * TILE),
+                           (int)(48 * TILE * s), (int)(38 * TILE * s), rgba(24, 24, 30));
+                // Дороги и вода (лёгкая выборка тайлов).
+                for (int ty = 0; ty < 150; ty += 2) {
+                    for (int tx = 0; tx < 200; tx += 2) {
+                        u8 t = mm.at(tx, ty);
+                        Color c;
+                        if (t == T_ROAD || t == T_CROSSWALK) c = rgba(58, 62, 70);
+                        else if (t == T_SIDEWALK) c = rgba(72, 76, 74);
+                        else if (t == T_POND) c = rgba(50, 82, 100);
+                        else if (t == T_GRAVEL || t == T_DIRT) c = rgba(74, 70, 58);
+                        else continue;
+                        r.fillRect(toMapX((f32)tx * TILE), toMapY((f32)ty * TILE),
+                                   std::max(1, (int)(2 * TILE * s)), std::max(1, (int)(2 * TILE * s)), c);
+                    }
+                }
+                // Здания — крыши; текущее здание светлее.
+                const Building* insideB = mm.buildingAt(p.pos.x, p.pos.y);
+                for (auto& b : mm.buildings) {
+                    bool ins = &b == insideB;
+                    Color c = ins ? rgba(150, 130, 110) : rgba(96, 70, 62);
+                    if (b.roof == 1) c = ins ? rgba(140, 144, 156) : rgba(84, 88, 98);
+                    if (b.openDay > p.day) c = rgba(52, 50, 56); // ещё закрыто
+                    r.fillRect(toMapX((f32)b.x * TILE), toMapY((f32)b.y * TILE),
+                               std::max(2, (int)(b.w * TILE * s)), std::max(2, (int)(b.h * TILE * s)), c);
+                }
+                // Подписи крупных мест (мелкие не подписываем, чтобы не слипались).
+                for (auto& b : mm.buildings) {
+                    if (b.w < 18 && std::string(b.name) != "Ларёк") continue;
+                    int lx = toMapX((f32)(b.x + b.w / 2) * TILE);
+                    int ly = toMapY((f32)(b.y + b.h / 2) * TILE);
+                    r.textCentered(r.fontSmall(), lx, ly, b.name,
+                                   b.openDay > p.day ? rgba(110, 110, 120) : rgba(214, 210, 190));
+                }
+                // Мемориал и ты.
+                r.fillRect(toMapX(160 * TILE), toMapY(100 * TILE), 4, 4, rgba(226, 210, 150));
+                int pxm = toMapX(p.pos.x), pym = toMapY(p.pos.y);
+                r.fillRect(pxm - 3, pym - 3, 7, 7, rgba(240, 240, 250));
+                r.rect(pxm - 5, pym - 5, 11, 11, rgba(240, 240, 250));
+                // Где ты есть (по ощущениям, не подсказка).
+                r.textCentered(r.fontSmall(), mx + mw / 2, my + mh + 8,
+                               regionName(g_world.regionAt(p.pos.x, p.pos.y)).c_str(), rgba(170, 176, 192));
             }
         }
     }

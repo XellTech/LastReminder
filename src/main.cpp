@@ -66,6 +66,7 @@ int main(int argc, char** argv) {
         }
         if (const char* u = getenv("LASTREMINDER_UI")) {
             if (!strcmp(u, "phone")) g_game.ui = UiMode::Phone;
+            else if (!strcmp(u, "phonemap")) { g_game.ui = UiMode::Phone; g_game.phoneTab = 4; }
             else if (!strcmp(u, "board")) g_game.ui = UiMode::Board;
             else if (!strcmp(u, "inventory")) g_game.ui = UiMode::Inventory;
             else if (!strcmp(u, "novel")) {
@@ -76,6 +77,9 @@ int main(int argc, char** argv) {
         }
         if (const char* t = getenv("LASTREMINDER_TIME")) {
             g_game.p.minutes = (f32)atoi(t);
+        }
+        if (const char* d = getenv("LASTREMINDER_DAY")) {
+            g_game.p.day = atoi(d);
         }
         if (const char* s = getenv("LASTREMINDER_SAN")) {
             g_game.p.momSan = (f32)atoi(s);
