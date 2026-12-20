@@ -61,6 +61,62 @@ int runSelfTest() {
         auto path = g_world.findPath(MAP_DISTRICT, Vec2{5 * TILE, 20 * TILE}, Vec2{55 * TILE, 20 * TILE});
         check(!path.empty(), "A* строит маршрут по району");
     }
+    {
+        // Каждая дверь на каждой карте достижима пешком от точек входа (регресс на «запертые» здания).
+        auto walkable = [](const Map& m, int tx, int ty) {
+            return tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && !m.solidAt(tx, ty);
+        };
+        bool allReachable = true;
+        std::string bad;
+        for (int mi = 0; mi < g_world.count(); mi++) {
+            const Map& m = g_world.map(mi);
+            // Источники затопления: цели дверей, ведущих на эту карту, + спавны.
+            std::vector<std::pair<int, int>> seeds;
+            for (int mj = 0; mj < g_world.count(); mj++)
+                for (auto& pr : g_world.map(mj).props)
+                    if (pr.kind == PropKind::Door && pr.targetMap == mi)
+                        seeds.push_back({pr.targetX / TILE, pr.targetY / TILE});
+            for (auto& s : m.spawns) seeds.push_back({(int)(s.x / TILE), (int)(s.y / TILE)});
+            if (seeds.empty()) seeds.push_back({1, 1});
+            std::vector<u8> seen((size_t)m.w * m.h, 0);
+            std::vector<std::pair<int, int>> stack;
+            // Затопляем от первой точки входа; все остальные входы и все двери
+            // обязаны быть в той же связной области (иначе игрок заперт).
+            if (walkable(m, seeds[0].first, seeds[0].second)) {
+                seen[(size_t)seeds[0].second * m.w + seeds[0].first] = 1;
+                stack.push_back(seeds[0]);
+            }
+            while (!stack.empty()) {
+                auto [x, y] = stack.back();
+                stack.pop_back();
+                const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
+                for (int k = 0; k < 4; k++) {
+                    int nx = x + dx[k], ny = y + dy[k];
+                    if (!walkable(m, nx, ny)) continue;
+                    size_t idx = (size_t)ny * m.w + nx;
+                    if (seen[idx]) continue;
+                    seen[idx] = 1;
+                    stack.push_back({nx, ny});
+                }
+            }
+            for (auto& s : seeds) {
+                // Каждая точка входа обязана быть проходимой и связной с выходами:
+                // попадание в стену или в запертую область = игрок заперт.
+                if (!walkable(m, s.first, s.second) || !seen[(size_t)s.second * m.w + s.first]) {
+                    allReachable = false;
+                    if (bad.empty()) bad = m.name;
+                }
+            }
+            for (auto& pr : m.props) {
+                if (pr.kind != PropKind::Door) continue;
+                if (!walkable(m, pr.tx, pr.ty) || !seen[(size_t)pr.ty * m.w + pr.tx]) {
+                    allReachable = false;
+                    if (bad.empty()) bad = m.name;
+                }
+            }
+        }
+        check(allReachable, bad.empty() ? "входы и выходы карт связаны (никто не заперт)" : bad.c_str());
+    }
 
     printf("Полицейская сцена (§12.4):\n");
     check(policeDecision(0, false) == 0, "0 очевидцев → беглец освобождён");

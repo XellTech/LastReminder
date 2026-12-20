@@ -60,27 +60,29 @@ namespace Story {
     const Dialogue& prologue();
     const Dialogue& morning(int day);
     const Dialogue& byId(const std::string& id);
-    // Именованные сцены:
+    // Именованные сцены (детали раскрываются постепенно: Ян узнаёт правду сам, §2):
     const Dialogue& motherPhoto();     // улика 2
     const Dialogue& parentsTalk();
     const Dialogue& mailRead();
-    const Dialogue& kyleFirst();       // день 3
+    const Dialogue& phoneMessage();    // улика 1: сообщение из старого телефона
+    const Dialogue& memorialScene(bool knowsName); // улика 3
+    const Dialogue& kyleFirst(bool knowsName);     // день 3
     const Dialogue& kyleApproach();    // день 5+
     const Dialogue& kyleMirror();      // улика 7
     const Dialogue& kyleTalk();
     const Dialogue& miraSchool();      // день 2
     const Dialogue& miraLunch();
     const Dialogue& miraLetter();      // письмо при закрытии арки
-    const Dialogue& wernerTrust();
+    const Dialogue& wernerTrust(bool knowsName);
     const Dialogue& wernerArchive();   // улика 9
-    const Dialogue& tommyVisit(int n); // визит 1..2
+    const Dialogue& tommyVisit(int n, bool knowsName); // визит 1..2
     const Dialogue& tommyPressure();
     const Dialogue& officerNote();     // улика 6
     const Dialogue& doctorVisit(int n);// улика 8
     const Dialogue& emilParents(int step);
     const Dialogue& rutaFlowers();
     const Dialogue& departure();       // день 9
-    const Dialogue& boardAnalysis();   // разбор 9 улик
+    const Dialogue& boardAnalysis();   // разбор 9 улик = развязка
     const Dialogue& endingScene(const char* key); // "stay","chance","zero","alone","verdict","madness","loop","murder_court"
     const Dialogue& panicScene();
     const Dialogue& defeatScene();

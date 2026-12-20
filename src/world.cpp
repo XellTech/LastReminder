@@ -202,9 +202,9 @@ void World::build() {
         house(18, 30, 10, 8);
         house(42, 28, 10, 8);
         // Двери домов
-        b.door(8, 13, MAP_HOUSE, 2 * TILE, 18 * TILE, "Дом Келлеров");
+        b.door(8, 13, MAP_HOUSE, 4 * TILE, 18 * TILE, "Дом Келлеров");
         b.door(22, 12, MAP_EMILHOUSE, 14 * TILE, 16 * TILE, "Дом Эмиля");
-        b.door(46, 13, MAP_KYLEHOUSE, 14 * TILE, 16 * TILE, "Дом Кайла");
+        b.door(46, 13, MAP_KYLEHOUSE, 13 * TILE, 16 * TILE, "Дом Кайла");
         // Школа (западная калитка)
         b.fill(0, 28, 2, 6, T_SIDEWALK);
         b.door(0, 30, MAP_SCHOOL, 40 * TILE, 15 * TILE, "Школа");
@@ -335,13 +335,13 @@ void World::build() {
         b.fill(46, 3, 8, 1, T_SHELF);
         b.fill(49, 10, 2, 1, T_FLOOR_TILE);
         shop(46, 25, 8, 8, T_FLOOR_CONC);  // участок
-        b.fill(49, 24, 2, 1, T_FLOOR_CONC);
+        b.fill(49, 25, 2, 1, T_FLOOR_CONC); // проём в верхней стене участка
         shop(46, 14, 8, 7, T_FLOOR_TILE);  // клиника
         b.fill(49, 20, 2, 1, T_FLOOR_TILE);
         // Двери
-        b.door(49, 11, MAP_LIBRARY, 16 * TILE, 19 * TILE, "Библиотека");
-        b.door(49, 23, MAP_POLICE, 15 * TILE, 17 * TILE, "Участок");
-        b.door(49, 21, MAP_CLINIC, 15 * TILE, 17 * TILE, "Клиника");
+        b.door(49, 11, MAP_LIBRARY, 16 * TILE, 18 * TILE, "Библиотека");
+        b.door(49, 23, MAP_POLICE, 15 * TILE, 16 * TILE, "Участок");
+        b.door(49, 21, MAP_CLINIC, 15 * TILE, 16 * TILE, "Клиника");
         b.door(27, 0, MAP_DISTRICT, 33 * TILE, 3 * TILE, "В район");
         b.door(27, 35, MAP_DISTRICT, 33 * TILE, 40 * TILE, "В район (юг)");
         b.door(55, 18, MAP_LINDEN, 3 * TILE, 12 * TILE, "На Lindenstraße");
@@ -393,7 +393,7 @@ void World::build() {
         b.zone("дорожки", 0, 15, 48, 5);
         // Выходы
         b.door(0, 17, MAP_DISTRICT, 61 * TILE, 21 * TILE, "В район");
-        b.door(23, 35, MAP_CENTER, 53 * TILE, 3 * TILE, "В центр");
+        b.door(23, 35, MAP_CENTER, 53 * TILE, 2 * TILE, "В центр");
         b.door(47, 17, MAP_LINDEN, 3 * TILE, 6 * TILE, "На Lindenstraße");
         maps.push_back(m);
     }
@@ -434,7 +434,7 @@ void World::build() {
         b.zone("мемориал", 11, 3, 11, 5);
         b.zone("закрытый ларёк", 25, 2, 10, 7);
         // Выходы
-        b.door(0, 12, MAP_CENTER, 53 * TILE, 18 * TILE, "В центр");
+        b.door(0, 12, MAP_CENTER, 54 * TILE, 18 * TILE, "В центр");
         b.door(20, 0, MAP_PARK, 45 * TILE, 18 * TILE, "В парк");
         b.door(41, 12, MAP_DEPTHS, 4 * TILE, 22 * TILE, "Вниз (Глубины)");
         maps.push_back(m);
@@ -521,7 +521,9 @@ void World::build() {
         b.prop(PropKind::Generic, 10, 3, "Стол Эмиля", "комната Эмиля");
         b.fill(16, 3, 4, 1, T_SHELF);
         b.prop(PropKind::Window, 20, 2, "Окно", "комната Эмиля");
-        b.door(13, 19, MAP_DISTRICT, 23 * TILE, 13 * TILE, "Выйти в район");
+        // Проём в нижней стене и выход (иначе дверь за перегородкой недостижима).
+        b.fill(13, 17, 2, 1, T_FLOOR_WOOD);
+        b.door(13, 18, MAP_DISTRICT, 23 * TILE, 13 * TILE, "Выйти в район");
         maps.push_back(m);
     }
 
@@ -541,7 +543,9 @@ void World::build() {
         b.fill(17, 3, 3, 3, T_BED);
         b.fill(21, 5, 3, 1, T_DESK);
         b.prop(PropKind::Window, 22, 2, "Окно", "комната Кайла");
-        b.door(13, 19, MAP_DISTRICT, 47 * TILE, 13 * TILE, "Выйти в район");
+        // Проём в нижней стене и выход (иначе дверь за перегородкой недостижима).
+        b.fill(13, 17, 2, 1, T_FLOOR_WOOD);
+        b.door(13, 18, MAP_DISTRICT, 47 * TILE, 14 * TILE, "Выйти в район");
         maps.push_back(m);
     }
 
