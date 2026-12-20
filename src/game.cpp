@@ -491,10 +491,7 @@ void Game::tryInteract() {
         } else if (!p.oldPhoneRead) {
             p.oldPhoneRead = true;
             if (!p.clues[CLUE_EMIL_MESSAGE]) {
-                p.clues[CLUE_EMIL_MESSAGE] = true;
-                message = "Сообщение Эмиля. Маршрут. Зимняя дата.";
-                messageT = 3;
-                addMom(-6);
+                startDialogue(Story::phoneMessage());
             }
         } else {
             message = "Старый телефон. Сообщение уже прочитано.";
@@ -545,10 +542,8 @@ void Game::tryInteract() {
     }
     case PropKind::Memorial:
         if (!p.clues[CLUE_MEMORIAL]) {
-            p.clues[CLUE_MEMORIAL] = true;
-            message = "Мемориал. Свежий венок. Имя Эмиля.";
-            messageT = 3;
-            addMom(-4);
+            bool known = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
+            startDialogue(Story::memorialScene(known));
             recordWitnesses("мемориал", false);
         } else {
             message = "Мемориал";
@@ -645,9 +640,10 @@ void Game::tryInteract() {
 void Game::talkTo(Npc& n) {
     switch (n.role) {
     case NpcRole::Kyle: {
+        bool known = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
         if (!p.kyleEncounterDone && p.day >= 3) {
             p.kyleEncounterDone = true;
-            startDialogue(Story::kyleFirst());
+            startDialogue(Story::kyleFirst(known));
             return;
         }
         if (!p.kyleApproachDone && p.day >= 3) {
@@ -655,8 +651,7 @@ void Game::talkTo(Npc& n) {
             return;
         }
         // Сцена «Зеркало» (§10.1 улика 7).
-        bool knowsName = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
-        if (!p.clues[CLUE_MIRROR] && p.kyleCloseness >= 60 && p.kyleFear <= 50 && knowsName) {
+        if (!p.clues[CLUE_MIRROR] && p.kyleCloseness >= 60 && p.kyleFear <= 50 && known) {
             startDialogue(Story::kyleMirror());
             return;
         }
@@ -668,20 +663,24 @@ void Game::talkTo(Npc& n) {
         else if (p.day >= 9 && !p.departureAnnounced) startDialogue(Story::departure());
         else startDialogue(Story::miraLunch());
         break;
-    case NpcRole::Werner:
-        if (p.werner < 2 && !p.wernerKey) startDialogue(Story::wernerTrust());
+    case NpcRole::Werner: {
+        bool known = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
+        if (p.werner < 2 && !p.wernerKey) startDialogue(Story::wernerTrust(known));
         else if (p.wernerKey && !p.clues[CLUE_ARTICLE]) startDialogue(Story::wernerArchive());
-        else startDialogue(Story::wernerTrust());
+        else startDialogue(Story::wernerTrust(known));
         break;
-    case NpcRole::Tommy:
+    }
+    case NpcRole::Tommy: {
+        bool known = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
         if (p.tommyPathClosed) { message = "Томми отводит глаза"; messageT = 2; break; }
         if (p.tommySpoke) { message = "Томми молча кивает"; messageT = 2; break; }
         if (p.mapId != MAP_CENTER) { message = "Томми спешит"; messageT = 1.6f; break; }
-        if (p.tommyVisits == 0) startDialogue(Story::tommyVisit(1));
-        else if (p.tommyVisits == 1 && p.tommy >= 1) startDialogue(Story::tommyVisit(2));
-        else if (p.tommyVisits >= 1) startDialogue(Story::tommyVisit(2));
+        if (p.tommyVisits == 0) startDialogue(Story::tommyVisit(1, known));
+        else if (p.tommyVisits == 1 && p.tommy >= 1) startDialogue(Story::tommyVisit(2, known));
+        else if (p.tommyVisits >= 1) startDialogue(Story::tommyVisit(2, known));
         else startDialogue(Story::tommyPressure());
         break;
+    }
     case NpcRole::Officer:
         startDialogue(Story::officerNote());
         break;
@@ -1029,7 +1028,7 @@ void Game::storyTick(f32 dt) {
     if (p.day == 1 && p.minutes >= 19 * 60 && !p.boxGivenDay1 && p.mapId == MAP_HOUSE) {
         p.boxGivenDay1 = true;
         p.inventory.push_back(Item::OldPhone);
-        message = "Мать оставила коробку. Внутри — старый телефон.";
+        message = "Ты открываешь коробку со стола. Внутри — старый телефон.";
         messageT = 3.2f;
     }
 
@@ -1038,7 +1037,8 @@ void Game::storyTick(f32 dt) {
         Npc* kyle = g_npcs.byRole(NpcRole::Kyle);
         if (kyle && kyle->mapId == p.mapId && vdist(kyle->pos, p.pos) < TILE * 10 &&
             g_world.lineOfSight(p.mapId, p.pos, kyle->pos)) {
-            startDialogue(Story::kyleFirst());
+            bool known = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
+            startDialogue(Story::kyleFirst(known));
         }
     }
 
