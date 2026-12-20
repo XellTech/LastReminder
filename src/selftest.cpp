@@ -29,22 +29,33 @@ int runSelfTest() {
     g_npcs.init();
 
     printf("Мир:\n");
-    check(g_world.count() == MAP_COUNT, "все карты построены");
+    check(g_world.count() == 1, "мир — единая бесшовная карта");
     {
-        const Map& m = g_world.map(MAP_HOUSE);
-        bool hasBoard = false, hasBed = false, hasDoor = false;
+        const Map& m = g_world.map();
+        bool hasBoard = false, hasBed = false;
         for (auto& p : m.props) {
             if (p.kind == PropKind::Board) hasBoard = true;
             if (p.kind == PropKind::Bed) hasBed = true;
-            if (p.kind == PropKind::Door) hasDoor = true;
         }
-        check(hasBoard && hasBed && hasDoor, "дом: доска улик, кровать, выход");
+        check(hasBoard && hasBed, "дом: доска улик и кровать на месте");
+    }
+    {
+        // Все ключевые здания существуют и достижимы из дома Яна (бесшовный вход).
+        const Map& m = g_world.map();
+        check(m.buildings.size() >= 12, "в городе есть здания (включая колледж)");
+        bool hasCollege = false, hasKiosk = false;
+        for (auto& b : m.buildings) {
+            if (std::string(b.name) == "Колледж") hasCollege = true;
+            if (std::string(b.name) == "Ларёк") hasKiosk = true;
+        }
+        check(hasCollege, "колледж существует на карте");
+        check(hasKiosk, "ларёк существует на карте");
     }
     {
         // Стены блокируют обзор, проёмы — нет.
         // Перегородка x=18 в доме: сплошная на строке 8, с проёмом на строках 5–6.
-        Vec2 a{8 * TILE + 8, 8 * TILE + 8}, b2{22 * TILE + 8, 8 * TILE + 8};
-        Vec2 c{8 * TILE + 8, 5 * TILE + 8}, d2{22 * TILE + 8, 5 * TILE + 8};
+        Vec2 a{24 * TILE + 8, 114 * TILE + 8}, b2{28 * TILE + 8, 114 * TILE + 8};
+        Vec2 c{24 * TILE + 8, 116 * TILE + 8}, d2{28 * TILE + 8, 116 * TILE + 8};
         bool blocked = !g_world.lineOfSight(MAP_HOUSE, a, b2);
         bool openAtDoor = g_world.lineOfSight(MAP_HOUSE, c, d2);
         check(blocked, "стена блокирует линию видимости");
@@ -52,8 +63,8 @@ int runSelfTest() {
     }
     {
         // Звук гасится стенами.
-        f32 open = g_world.soundTransmission(MAP_HOUSE, Vec2{6 * TILE + 8, 8 * TILE + 8}, Vec2{10 * TILE + 8, 8 * TILE + 8});
-        f32 through = g_world.soundTransmission(MAP_HOUSE, Vec2{6 * TILE + 8, 8 * TILE + 8}, Vec2{22 * TILE + 8, 8 * TILE + 8});
+        f32 open = g_world.soundTransmission(MAP_HOUSE, Vec2{16 * TILE + 8, 114 * TILE + 8}, Vec2{20 * TILE + 8, 114 * TILE + 8});
+        f32 through = g_world.soundTransmission(MAP_HOUSE, Vec2{16 * TILE + 8, 114 * TILE + 8}, Vec2{28 * TILE + 8, 114 * TILE + 8});
         check(open > 0.9f && through < open, "стены гасят звук сильнее открытого пространства");
     }
     {
@@ -62,60 +73,52 @@ int runSelfTest() {
         check(!path.empty(), "A* строит маршрут по району");
     }
     {
-        // Каждая дверь на каждой карте достижима пешком от точек входа (регресс на «запертые» здания).
-        auto walkable = [](const Map& m, int tx, int ty) {
+        // Бесшовный мир: из дома Яна пешком достижимо каждое здание и каждая точка интереса.
+        const Map& m = g_world.map();
+        auto walkable = [&](int tx, int ty) {
             return tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && !m.solidAt(tx, ty);
         };
-        bool allReachable = true;
-        std::string bad;
-        for (int mi = 0; mi < g_world.count(); mi++) {
-            const Map& m = g_world.map(mi);
-            // Источники затопления: цели дверей, ведущих на эту карту, + спавны.
-            std::vector<std::pair<int, int>> seeds;
-            for (int mj = 0; mj < g_world.count(); mj++)
-                for (auto& pr : g_world.map(mj).props)
-                    if (pr.kind == PropKind::Door && pr.targetMap == mi)
-                        seeds.push_back({pr.targetX / TILE, pr.targetY / TILE});
-            for (auto& s : m.spawns) seeds.push_back({(int)(s.x / TILE), (int)(s.y / TILE)});
-            if (seeds.empty()) seeds.push_back({1, 1});
-            std::vector<u8> seen((size_t)m.w * m.h, 0);
-            std::vector<std::pair<int, int>> stack;
-            // Затопляем от первой точки входа; все остальные входы и все двери
-            // обязаны быть в той же связной области (иначе игрок заперт).
-            if (walkable(m, seeds[0].first, seeds[0].second)) {
-                seen[(size_t)seeds[0].second * m.w + seeds[0].first] = 1;
-                stack.push_back(seeds[0]);
-            }
-            while (!stack.empty()) {
-                auto [x, y] = stack.back();
-                stack.pop_back();
-                const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
-                for (int k = 0; k < 4; k++) {
-                    int nx = x + dx[k], ny = y + dy[k];
-                    if (!walkable(m, nx, ny)) continue;
-                    size_t idx = (size_t)ny * m.w + nx;
-                    if (seen[idx]) continue;
-                    seen[idx] = 1;
-                    stack.push_back({nx, ny});
-                }
-            }
-            for (auto& s : seeds) {
-                // Каждая точка входа обязана быть проходимой и связной с выходами:
-                // попадание в стену или в запертую область = игрок заперт.
-                if (!walkable(m, s.first, s.second) || !seen[(size_t)s.second * m.w + s.first]) {
-                    allReachable = false;
-                    if (bad.empty()) bad = m.name;
-                }
-            }
-            for (auto& pr : m.props) {
-                if (pr.kind != PropKind::Door) continue;
-                if (!walkable(m, pr.tx, pr.ty) || !seen[(size_t)pr.ty * m.w + pr.tx]) {
-                    allReachable = false;
-                    if (bad.empty()) bad = m.name;
-                }
+        std::vector<u8> seen((size_t)m.w * m.h, 0);
+        std::vector<std::pair<int, int>> stack;
+        int sx = 28, sy = 116; // спальня Яна
+        if (walkable(sx, sy)) {
+            seen[(size_t)sy * m.w + sx] = 1;
+            stack.push_back({sx, sy});
+        }
+        while (!stack.empty()) {
+            auto [x, y] = stack.back();
+            stack.pop_back();
+            const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
+            for (int k = 0; k < 4; k++) {
+                int nx = x + dx[k], ny = y + dy[k];
+                if (!walkable(nx, ny)) continue;
+                size_t idx = (size_t)ny * m.w + nx;
+                if (seen[idx]) continue;
+                seen[idx] = 1;
+                stack.push_back({nx, ny});
             }
         }
-        check(allReachable, bad.empty() ? "входы и выходы карт связаны (никто не заперт)" : bad.c_str());
+        // Все здания достижимы (входит через дверной проём).
+        bool allBuildings = true;
+        std::string badName;
+        for (auto& b : m.buildings) {
+            bool ok = false;
+            for (int ty = b.y; ty < b.y + b.h && !ok; ty++)
+                for (int tx = b.x; tx < b.x + b.w && !ok; tx++)
+                    if (seen[(size_t)ty * m.w + tx]) ok = true;
+            if (!ok) { allBuildings = false; if (badName.empty()) badName = b.name; }
+        }
+        check(allBuildings, badName.empty() ? "все здания достижимы пешком" : badName.c_str());
+        // Все точки интереса достижимы (или стоят у достижимой стены).
+        bool allProps = true;
+        for (auto& pr : m.props) {
+            bool ok = false;
+            for (int ty = pr.ty - 1; ty <= pr.ty + pr.th && !ok; ty++)
+                for (int tx = pr.tx - 1; tx <= pr.tx + pr.tw && !ok; tx++)
+                    if (tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && seen[(size_t)ty * m.w + tx]) ok = true;
+            if (!ok) allProps = false;
+        }
+        check(allProps, "все точки интереса достижимы");
     }
 
     printf("Полицейская сцена (§12.4):\n");
@@ -289,6 +292,26 @@ int runSelfTest() {
         check(g.p.minutes < 9 * 60, "время сбрасывается на утро");
         check(g.dlg.active, "утренняя сцена запускается без напоминаний");
     }
+    {
+        // Полный игровой цикл: день 1 → 2 с синтетическим вводом (регресс краша).
+        Game g;
+        g.init(true);
+        g.p.prologue = false;
+        g.ui = UiMode::Field;
+        g.p.day = 1;
+        g.p.minutes = 23 * 60 + 25;
+        g.p.mapId = MAP_HOUSE;
+        g.p.pos = Vec2{(f32)(28 * TILE), (f32)(116 * TILE)};
+        Input in;
+        for (int i = 0; i < 900; i++) {
+            in.pressed[Input::K_SPACE] = (i % 2 == 0); // пробел для новелл
+            in.pressed[Input::K_ENTER] = (i % 2 == 1);
+            g.update(1.0f / 60.0f, in);
+        }
+        for (int i = 0; i < 512; i++) in.pressed[i] = false;
+        check(g.p.day == 2, "день 1 → 2 проходит без сбоев");
+        check(g.p.minutes >= 7 * 60 && g.p.minutes < 23 * 60, "время дня 2 в допустимых пределах");
+    }
 
     printf("Насилие (§12.1):\n");
     {
@@ -299,6 +322,9 @@ int runSelfTest() {
         g.p.held = Item::None;
         g.p.mapId = MAP_HOUSE;
         g.p.pos = Vec2{6 * TILE, 6 * TILE};
+        // Борьба начинается только с живой целью поблизости — подсаживаем Кайла.
+        for (auto& n : g_npcs.all())
+            if (n.name == "Кайл") { n.alive = true; n.mapId = MAP_HOUSE; n.pos = Vec2{7 * TILE, 6 * TILE}; break; }
         g.tryAttack();
         check(!g.struggle.active, "без предмета в руке борьба не начинается");
         g.p.held = Item::Knife;

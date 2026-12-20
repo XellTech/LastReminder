@@ -235,8 +235,8 @@ void Game::update(f32 dt, const Input& in) {
     }
     case UiMode::Phone: {
         if (in.pressed[Input::K_N] || in.pressed[Input::K_ESC]) { ui = UiMode::Field; return; }
-        if (in.pressed[Input::K_LEFT] || in.pressed[Input::K_A]) phoneTab = (phoneTab + 3) % 4;
-        if (in.pressed[Input::K_RIGHT] || in.pressed[Input::K_D]) phoneTab = (phoneTab + 1) % 4;
+        if (in.pressed[Input::K_LEFT] || in.pressed[Input::K_A]) phoneTab = (phoneTab + 4) % 5;
+        if (in.pressed[Input::K_RIGHT] || in.pressed[Input::K_D]) phoneTab = (phoneTab + 1) % 5;
         // Заметки: N → ввод текста (§6.4).
         if (phoneTab == 1 && in.pressed[Input::K_E]) {
             Note n;
@@ -363,7 +363,16 @@ void Game::update(f32 dt, const Input& in) {
             if (p.mode == MoveMode::Observe) speed = 18;
             if (p.mode == MoveMode::Hide) speed = 14;
             Vec2 delta = mv * speed * dt;
+            Vec2 before = p.pos;
             p.pos = g_world.collide(p.mapId, p.pos, {11, 6}, delta);
+            // Локации открываются по дням: запертые двери держат.
+            if (const Building* b = g_world.map().buildingAt(p.pos.x, p.pos.y)) {
+                if (b->openDay > p.day) {
+                    p.pos = before;
+                    message = "Дверь заперта.";
+                    messageT = 2.2f;
+                }
+            }
             p.facing = mv;
             stepT += dt * speed / 26.0f;
             if (stepT > 1.0f) {
@@ -410,6 +419,10 @@ void Game::update(f32 dt, const Input& in) {
 
     // NPC и восприятие.
     g_npcs.update(dt, nowMinutes(), p.day, rng);
+    // Регион — производная от позиции (единая карта).
+    p.mapId = g_world.regionAt(p.pos.x, p.pos.y);
+    for (auto& n : g_npcs.all())
+        if (n.alive) n.mapId = g_world.regionAt(n.pos.x, n.pos.y);
     g_npcs.updatePerception(p.pos, p.mapId, p.mode, p.hidden);
 
     // Сюжетные узлы.
@@ -467,9 +480,6 @@ void Game::tryInteract() {
         return;
     }
     switch (best->kind) {
-    case PropKind::Door:
-        enterDoor(*best);
-        break;
     case PropKind::Bed:
         if (p.minutes >= 20 * 60 || p.day == 0) eveningCheck();
         else {
@@ -641,12 +651,12 @@ void Game::talkTo(Npc& n) {
     switch (n.role) {
     case NpcRole::Kyle: {
         bool known = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
-        if (!p.kyleEncounterDone && p.day >= 3) {
+        if (!p.kyleEncounterDone && p.day >= 4) {
             p.kyleEncounterDone = true;
             startDialogue(Story::kyleFirst(known));
             return;
         }
-        if (!p.kyleApproachDone && p.day >= 3) {
+        if (!p.kyleApproachDone && p.day >= 5) {
             startDialogue(Story::kyleApproach());
             return;
         }
@@ -674,7 +684,7 @@ void Game::talkTo(Npc& n) {
         bool known = p.clues[CLUE_EMIL_MESSAGE] || p.clues[CLUE_PHOTO] || p.clues[CLUE_DIARY];
         if (p.tommyPathClosed) { message = "Томми отводит глаза"; messageT = 2; break; }
         if (p.tommySpoke) { message = "Томми молча кивает"; messageT = 2; break; }
-        if (p.mapId != MAP_CENTER) { message = "Томми спешит"; messageT = 1.6f; break; }
+        if (p.mapId != MAP_LINDEN) { message = "Томми спешит"; messageT = 1.6f; break; } // разговор — на смене в ларьке
         if (p.tommyVisits == 0) startDialogue(Story::tommyVisit(1, known));
         else if (p.tommyVisits == 1 && p.tommy >= 1) startDialogue(Story::tommyVisit(2, known));
         else if (p.tommyVisits >= 1) startDialogue(Story::tommyVisit(2, known));
@@ -692,10 +702,11 @@ void Game::talkTo(Npc& n) {
     case NpcRole::EmilMother:
     case NpcRole::EmilFather:
         if (!p.clues[CLUE_DIARY]) {
-            int step = p.globSan >= 50 ? 3 : (p.globSan >= 40 ? 2 : 1);
+            // Дневник — только во второй половине игры (середина = день 5+).
+            int step = (p.day >= 5 && p.globSan >= 50) ? 3 : ((p.day >= 4 && p.globSan >= 40) ? 2 : 1);
             startDialogue(Story::emilParents(step));
         } else {
-            message = "Родители Эмиля молча кивают";
+            message = "Родители друга молча кивают";
             messageT = 2;
         }
         break;
@@ -725,13 +736,6 @@ void Game::talkTo(Npc& n) {
         break;
     }
     }
-}
-
-void Game::enterDoor(const Prop& door) {
-    fade = 1.0f;
-    p.mapId = door.targetMap;
-    p.pos = Vec2{(f32)door.targetX, (f32)door.targetY};
-    g_audio.emit2D(Sfx::Door, 0.8f);
 }
 
 void Game::waterFlowers() {
@@ -1032,8 +1036,8 @@ void Game::storyTick(f32 dt) {
         messageT = 3.2f;
     }
 
-    // День 3: встреча с Кайлом, если пути пересекаются.
-    if (p.day == 3 && !p.kyleEncounterDone) {
+    // День 4: первая встреча с Кайлом, если пути пересекаются.
+    if (p.day == 4 && !p.kyleEncounterDone) {
         Npc* kyle = g_npcs.byRole(NpcRole::Kyle);
         if (kyle && kyle->mapId == p.mapId && vdist(kyle->pos, p.pos) < TILE * 10 &&
             g_world.lineOfSight(p.mapId, p.pos, kyle->pos)) {
@@ -1126,7 +1130,7 @@ void Game::eveningCheck() {
     p.day++;
     p.minutes = 7 * 60 + 30;
     p.kyleQuietDays = 0;
-    p.pos = Vec2{(f32)(8 * TILE), (f32)(10 * TILE)};
+    p.pos = Vec2{(f32)(28 * TILE), (f32)(116 * TILE)}; // своя кровать
     p.mapId = MAP_HOUSE;
     g_npcs.planDay(p.day, rng);
     morningScene();

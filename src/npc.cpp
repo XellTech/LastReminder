@@ -17,108 +17,106 @@ void NpcSystem::init() {
     defs.clear();
     npcs.clear();
 
-    // --- Ключевые персонажи (расписания — §5.3) ---
+    // --- Ключевые персонажи (мир бесшовный: якоря — в тайлах нового города) ---
     {
         NpcDef d{"Кайл", NpcRole::Kyle, NpcClass::Normal, SKIN1, HAIR_BROWN, {70, 88, 130, 255}, {52, 54, 66, 255}};
         d.anchors = {
-            {MAP_KYLEHOUSE, 10, 8, 7 * 60, 9 * 60 + 30},
-            {MAP_SCHOOL, 20, 8, 10 * 60, 13 * 60},
-            {MAP_CENTER, 22, 15, 13 * 60 + 30, 16 * 60},
-            {MAP_KYLEHOUSE, 10, 8, 17 * 60, 23 * 60},
+            {MAP_KYLEHOUSE, 106, 120, 7 * 60, 9 * 60 + 30},
+            {MAP_SCHOOL, 12, 33, 10 * 60, 13 * 60},
+            {MAP_CENTER, 88, 68, 13 * 60 + 30, 16 * 60},
+            {MAP_KYLEHOUSE, 106, 120, 17 * 60, 23 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Мира", NpcRole::Mira, NpcClass::Bold, SKIN1, HAIR_DARK, {196, 84, 96, 255}, {64, 52, 74, 255}};
         d.anchors = {
-            {MAP_SCHOOL, 10, 8, 8 * 60, 15 * 60},
-            {MAP_LIBRARY, 18, 8, 15 * 60 + 30, 17 * 60},
-            {MAP_DISTRICT, 20, 27, 17 * 60 + 30, 23 * 60},
+            {MAP_SCHOOL, 24, 33, 8 * 60, 15 * 60},
+            {MAP_LIBRARY, 64, 40, 15 * 60 + 30, 17 * 60},
+            {MAP_DISTRICT, 20, 93, 17 * 60 + 30, 23 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Вернер", NpcRole::Werner, NpcClass::Normal, SKIN2, HAIR_GRAY, {96, 84, 64, 255}, {56, 56, 60, 255}};
         d.anchors = {
-            {MAP_LIBRARY, 20, 10, 9 * 60, 17 * 60},
+            {MAP_LIBRARY, 62, 47, 9 * 60, 17 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Томми", NpcRole::Tommy, NpcClass::Quiet, SKIN1, HAIR_DARK, {80, 120, 88, 255}, {60, 58, 52, 255}};
         d.anchors = {
-            {MAP_DISTRICT, 22, 33, 7 * 60, 14 * 60 + 30},
-            {MAP_CENTER, 6, 7, 15 * 60, 22 * 60},
+            {MAP_DISTRICT, 62, 93, 7 * 60, 14 * 60 + 30},
+            {MAP_LINDEN, 167, 96, 15 * 60, 22 * 60}, // смена в ларьке (ларёк открывается д. 4)
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Рута", NpcRole::Ruta, NpcClass::Adult, SKIN2, HAIR_RED, {120, 148, 96, 255}, {66, 60, 52, 255}};
         d.anchors = {
-            {MAP_CENTER, 20, 6, 9 * 60, 18 * 60},
+            {MAP_CENTER, 14, 76, 9 * 60, 18 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Мать", NpcRole::Mother, NpcClass::Normal, SKIN1, HAIR_BROWN, {140, 110, 150, 255}, {60, 56, 64, 255}};
         d.anchors = {
-            {MAP_HOUSE, 6, 6, 7 * 60, 12 * 60},
-            {MAP_CENTER, 34, 27, 12 * 60 + 30, 13 * 60 + 30},
-            {MAP_HOUSE, 6, 6, 14 * 60, 23 * 60},
+            {MAP_HOUSE, 20, 117, 7 * 60, 12 * 60},
+            {MAP_CENTER, 84, 77, 12 * 60 + 30, 13 * 60 + 30},
+            {MAP_HOUSE, 20, 117, 14 * 60, 23 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Отец", NpcRole::Father, NpcClass::Normal, SKIN2, HAIR_DARK, {78, 86, 102, 255}, {52, 54, 60, 255}};
         d.anchors = {
-            {MAP_HOUSE, 12, 8, 7 * 60, 8 * 60 + 30},
-            {MAP_CENTER, 33, 28, 9 * 60, 18 * 60},
-            {MAP_HOUSE, 12, 8, 19 * 60, 23 * 60},
+            {MAP_HOUSE, 22, 125, 7 * 60, 8 * 60 + 30},
+            {MAP_CENTER, 62, 78, 9 * 60, 18 * 60},
+            {MAP_HOUSE, 22, 125, 19 * 60, 23 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Офицер", NpcRole::Officer, NpcClass::Adult, SKIN1, HAIR_DARK, {60, 72, 110, 255}, {48, 52, 68, 255}};
         d.anchors = {
-            {MAP_POLICE, 6, 8, 9 * 60, 15 * 60},
-            {MAP_CENTER, 26, 22, 15 * 60 + 30, 16 * 60},
+            {MAP_POLICE, 128, 40, 9 * 60, 15 * 60},
+            {MAP_CENTER, 100, 68, 15 * 60 + 30, 16 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Врач", NpcRole::Doctor, NpcClass::Normal, SKIN1, HAIR_GRAY, {220, 220, 224, 255}, {66, 66, 72, 255}};
         d.anchors = {
-            {MAP_CLINIC, 21, 8, 9 * 60, 16 * 60},
+            {MAP_CLINIC, 105, 40, 9 * 60, 16 * 60},
         };
         defs.push_back(d);
     }
     {
-        NpcDef d{"Мать Эмиля", NpcRole::EmilMother, NpcClass::Quiet, SKIN2, HAIR_BROWN, {120, 104, 116, 255}, {58, 54, 60, 255}};
+        NpcDef d{"Мать друга", NpcRole::EmilMother, NpcClass::Quiet, SKIN2, HAIR_BROWN, {120, 104, 116, 255}, {58, 54, 60, 255}};
         d.anchors = {
-            {MAP_EMILHOUSE, 10, 13, 10 * 60, 16 * 60},
+            {MAP_EMILHOUSE, 62, 116, 10 * 60, 16 * 60},
         };
         defs.push_back(d);
     }
     {
-        NpcDef d{"Отец Эмиля", NpcRole::EmilFather, NpcClass::Quiet, SKIN2, HAIR_GRAY, {84, 88, 96, 255}, {56, 58, 62, 255}};
+        NpcDef d{"Отец друга", NpcRole::EmilFather, NpcClass::Quiet, SKIN2, HAIR_GRAY, {84, 88, 96, 255}, {56, 58, 62, 255}};
         d.anchors = {
-            {MAP_EMILHOUSE, 14, 14, 10 * 60, 16 * 60},
+            {MAP_EMILHOUSE, 70, 117, 10 * 60, 16 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Пекарь", NpcRole::Baker, NpcClass::Adult, SKIN3, HAIR_DARK, {172, 120, 72, 255}, {62, 58, 50, 255}};
         d.anchors = {
-            {MAP_CENTER, 33, 7, 6 * 60, 11 * 60},
-            {MAP_CENTER, 18, 28, 11 * 60 + 30, 12 * 60},
-            {MAP_CENTER, 33, 7, 12 * 60 + 30, 18 * 60},
+            {MAP_CENTER, 33, 73, 6 * 60, 18 * 60},
         };
         defs.push_back(d);
     }
     {
         NpcDef d{"Учитель", NpcRole::Teacher, NpcClass::Adult, SKIN1, HAIR_GRAY, {110, 102, 92, 255}, {58, 56, 52, 255}};
         d.anchors = {
-            {MAP_SCHOOL, 29, 6, 8 * 60, 15 * 60},
+            {MAP_SCHOOL, 10, 30, 8 * 60, 15 * 60},
         };
         defs.push_back(d);
     }
@@ -126,30 +124,30 @@ void NpcSystem::init() {
     {
         NpcDef d{"Мужчина в кепке", NpcRole::Killer, NpcClass::Bold, SKIN2, HAIR_DARK, {46, 48, 52, 255}, {40, 42, 46, 255}};
         d.anchors = {
-            {MAP_DEPTHS, 32, 19, 0, 24 * 60},
+            {MAP_DEPTHS, 184, 124, 0, 24 * 60},
         };
         defs.push_back(d);
     }
 
-    // --- Фоновые жители ---
+    // --- Фоновые жители (ходят по городу весь день) ---
     struct Bg { const char* name; int mapA, ax, ay, aFrom, aTo; int mapB, bx, by, bFrom, bTo; NpcClass cls; Color hair; };
     static const Bg bgs[] = {
-        {"Сосед", MAP_DISTRICT, 12, 16, 7 * 60, 9 * 60, MAP_CENTER, 20, 15, 9 * 60 + 30, 18 * 60, NpcClass::Normal, HAIR_DARK},
-        {"Соседка", MAP_DISTRICT, 20, 15, 7 * 60, 10 * 60, MAP_PARK, 12, 15, 10 * 60 + 30, 17 * 60, NpcClass::Normal, HAIR_BROWN},
-        {"Старик", MAP_DISTRICT, 15, 32, 8 * 60, 12 * 60, MAP_PARK, 20, 20, 12 * 60 + 30, 18 * 60, NpcClass::Quiet, HAIR_GRAY},
-        {"Школьница", MAP_SCHOOL, 12, 8, 8 * 60, 15 * 60, MAP_CENTER, 18, 30, 15 * 60 + 30, 18 * 60, NpcClass::Bold, HAIR_BLOND},
-        {"Школьник", MAP_SCHOOL, 16, 8, 8 * 60, 15 * 60, MAP_DISTRICT, 44, 30, 15 * 60 + 30, 20 * 60, NpcClass::Normal, HAIR_DARK},
-        {"Уборщица", MAP_SCHOOL, 30, 15, 9 * 60, 14 * 60, MAP_DISTRICT, 8, 15, 14 * 60 + 30, 17 * 60, NpcClass::Quiet, HAIR_GRAY},
-        {"Охранник", MAP_CENTER, 46, 16, 8 * 60, 20 * 60, MAP_CENTER, 10, 15, 20 * 60, 22 * 60, NpcClass::Adult, HAIR_DARK},
-        {"Курьер", MAP_CENTER, 26, 17, 9 * 60, 18 * 60, MAP_DISTRICT, 33, 20, 18 * 60 + 30, 21 * 60, NpcClass::Bold, HAIR_BROWN},
-        {"Продавщица", MAP_CENTER, 34, 28, 9 * 60, 18 * 60, MAP_DISTRICT, 22, 16, 18 * 60 + 30, 21 * 60, NpcClass::Normal, HAIR_RED},
-        {"Пара", MAP_PARK, 24, 18, 16 * 60, 20 * 60, MAP_CENTER, 20, 30, 20 * 60 + 30, 22 * 60, NpcClass::Normal, HAIR_BLOND},
-        {"Садовник", MAP_PARK, 8, 8, 8 * 60, 16 * 60, MAP_DISTRICT, 52, 35, 16 * 60 + 30, 19 * 60, NpcClass::Adult, HAIR_GRAY},
-        {"Водитель", MAP_DISTRICT, 55, 36, 7 * 60, 10 * 60, MAP_CENTER, 42, 15, 10 * 60 + 30, 19 * 60, NpcClass::Normal, HAIR_DARK},
-        {"Студент", MAP_LIBRARY, 18, 8, 10 * 60, 16 * 60, MAP_CENTER, 18, 30, 16 * 60 + 30, 20 * 60, NpcClass::Normal, HAIR_BROWN},
-        {"Сосед-алкоголик", MAP_DISTRICT, 44, 32, 12 * 60, 22 * 60, MAP_DISTRICT, 20, 20, 22 * 60, 23 * 60, NpcClass::Quiet, HAIR_DARK},
-        {"Девочка", MAP_DISTRICT, 54, 34, 10 * 60, 13 * 60, MAP_SCHOOL, 12, 18, 13 * 60 + 30, 15 * 60, NpcClass::Normal, HAIR_BLOND},
-        {"Мужчина у ларька", MAP_CENTER, 8, 12, 9 * 60, 12 * 60, MAP_LINDEN, 16, 12, 12 * 60 + 30, 17 * 60, NpcClass::Normal, HAIR_DARK},
+        {"Сосед", MAP_DISTRICT, 26, 124, 7 * 60, 9 * 60, MAP_CENTER, 60, 68, 9 * 60 + 30, 18 * 60, NpcClass::Normal, HAIR_DARK},
+        {"Соседка", MAP_DISTRICT, 40, 120, 7 * 60, 10 * 60, MAP_PARK, 80, 36, 10 * 60 + 30, 17 * 60, NpcClass::Normal, HAIR_BROWN},
+        {"Старик", MAP_PARK, 72, 38, 8 * 60, 12 * 60, MAP_PARK, 128, 40, 12 * 60 + 30, 18 * 60, NpcClass::Quiet, HAIR_GRAY},
+        {"Школьница", MAP_SCHOOL, 24, 33, 8 * 60, 15 * 60, MAP_CENTER, 62, 77, 15 * 60 + 30, 18 * 60, NpcClass::Bold, HAIR_BLOND},
+        {"Школьник", MAP_SCHOOL, 12, 36, 8 * 60, 15 * 60, MAP_DISTRICT, 80, 120, 15 * 60 + 30, 20 * 60, NpcClass::Normal, HAIR_DARK},
+        {"Уборщица", MAP_SCHOOL, 30, 48, 9 * 60, 14 * 60, MAP_DISTRICT, 20, 126, 14 * 60 + 30, 17 * 60, NpcClass::Quiet, HAIR_GRAY},
+        {"Охранник", MAP_CENTER, 102, 77, 8 * 60, 20 * 60, MAP_DISTRICT, 100, 95, 20 * 60, 22 * 60, NpcClass::Adult, HAIR_DARK},
+        {"Курьер", MAP_CENTER, 60, 68, 9 * 60, 18 * 60, MAP_DISTRICT, 40, 118, 18 * 60 + 30, 21 * 60, NpcClass::Bold, HAIR_BROWN},
+        {"Продавщица", MAP_CENTER, 82, 74, 9 * 60, 18 * 60, MAP_DISTRICT, 30, 124, 18 * 60 + 30, 21 * 60, NpcClass::Normal, HAIR_RED},
+        {"Пара", MAP_PARK, 100, 36, 16 * 60, 20 * 60, MAP_CENTER, 84, 68, 20 * 60 + 30, 22 * 60, NpcClass::Normal, HAIR_BLOND},
+        {"Садовник", MAP_PARK, 70, 30, 8 * 60, 16 * 60, MAP_DISTRICT, 60, 120, 16 * 60 + 30, 19 * 60, NpcClass::Adult, HAIR_GRAY},
+        {"Водитель", MAP_DISTRICT, 115, 121, 7 * 60, 10 * 60, MAP_CENTER, 100, 68, 10 * 60 + 30, 19 * 60, NpcClass::Normal, HAIR_DARK},
+        {"Студент", MAP_LIBRARY, 62, 40, 10 * 60, 16 * 60, MAP_CENTER, 82, 78, 16 * 60 + 30, 20 * 60, NpcClass::Normal, HAIR_BROWN},
+        {"Сосед-алкоголик", MAP_DEPTHS, 152, 120, 12 * 60, 22 * 60, MAP_DISTRICT, 120, 95, 22 * 60, 23 * 60, NpcClass::Quiet, HAIR_DARK},
+        {"Девочка", MAP_DISTRICT, 30, 120, 10 * 60, 13 * 60, MAP_SCHOOL, 20, 58, 13 * 60 + 30, 15 * 60, NpcClass::Normal, HAIR_BLOND},
+        {"Мужчина у ларька", MAP_LINDEN, 168, 104, 9 * 60, 12 * 60, MAP_LINDEN, 172, 88, 12 * 60 + 30, 17 * 60, NpcClass::Normal, HAIR_DARK},
     };
     int id = (int)defs.size();
     for (const Bg& b : bgs) {
@@ -295,48 +293,22 @@ void NpcSystem::handleTask(Npc& n, f32 dt, int nowMin, Rng& rng) {
         break;
     }
     default: {
-        // GoTo к следующей точке плана.
+        // GoTo к следующей точке плана. Мир бесшовный: цель всегда достижима пешком.
         if (n.planIdx < (int)n.plan.size()) {
             auto& e = n.plan[n.planIdx];
-            if (e.mapId != n.mapId) {
-                // Идём к двери на нужную карту.
-                if (n.wantMap != e.mapId) {
-                    n.wantMap = e.mapId;
-                    // Ищем дверь, ведущую на карту e.mapId.
-                    const Map& m = g_world.map(n.mapId);
-                    Vec2 bestP = e.pos;
-                    f32 bestD = 1e9f;
-                    for (auto& p : m.props) {
-                        if (p.kind != PropKind::Door || p.targetMap != e.mapId) continue;
-                        Vec2 c{(p.tx + p.tw * 0.5f) * TILE, (p.ty + p.th * 0.5f) * TILE};
-                        f32 dd = vdist2(c, n.pos);
-                        if (dd < bestD) { bestD = dd; bestP = c; }
-                    }
-                    ensurePath(n, bestP);
-                }
-                if (vdist(n.pos, n.target) < TILE * 1.2f || n.path.empty()) {
-                    // Телепорт через дверь.
-                    n.mapId = e.mapId;
-                    n.pos = e.pos;
-                    n.path.clear();
-                    n.pathIdx = 0;
-                    n.wantMap = -1;
-                }
-            } else {
-                if (n.path.empty() && vdist(n.pos, e.pos) > TILE * 1.2f) {
-                    ensurePath(n, e.pos);
-                    n.task = Npc::GoTo;
-                }
-                if (vdist(n.pos, e.pos) <= TILE * 1.4f) {
-                    n.planIdx++;
-                    n.path.clear();
-                    n.task = Npc::Idle;
-                }
+            if (n.path.empty() && vdist(n.pos, e.pos) > TILE * 1.2f) {
+                ensurePath(n, e.pos);
+                n.task = Npc::GoTo;
+            }
+            if (vdist(n.pos, e.pos) <= TILE * 1.4f) {
+                n.planIdx++;
+                n.path.clear();
+                n.task = Npc::Idle;
             }
         } else if (rng.chance(dt * 0.06f)) {
             // Лёгкое брожение после выполнения плана.
             Vec2 wander = n.pos + Vec2{(f32)rng.range(-60, 60), (f32)rng.range(-60, 60)};
-            if (!g_world.map(n.mapId).solidWorld(wander.x, wander.y)) {
+            if (!g_world.map().solidWorld(wander.x, wander.y)) {
                 ensurePath(n, wander);
                 n.task = Npc::GoTo;
             }
