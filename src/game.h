@@ -126,10 +126,11 @@ public:
     bool triggerFired(const std::string& id) const;
     void markTrigger(const std::string& id);
 
-    // Бесшовный мир: плавные переходы (крыши и комнаты по зданиям)
+    // Бесшовный мир: плавные переходы (крыши и маска видимости комнаты)
     std::vector<f32> roofFade;                 // 1 = крыша видна, 0 = игрок внутри
-    std::vector<std::vector<f32>> roomFade;    // затемнение неактивных комнат
-    f32 exteriorDim = 0.0f;                    // затемнение улицы из помещения
+    f32 maskX = 0, maskY = 0, maskW = 0, maskH = 0; // скользящая маска комнаты
+    Vec2 walkVel{0, 0};                        // сглаженная скорость ходьбы
+    const void* lastBuilding = nullptr;        // где были в прошлом кадре (флейворы)
 };
 
 extern Game g_game;

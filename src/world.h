@@ -64,6 +64,18 @@ struct Prop {
     int item = 0;              // Item для PropKind::ItemPickup
 };
 
+// Спрайтовый объект (мебель, деревья, декор): рисуется спрайтом из
+// assets/sprites/<sprite>.png, позиция — в тайлах. Объекты можно двигать.
+struct Obj {
+    const char* sprite = "";
+    int tx = 0, ty = 0;
+    int tw = 1, th = 1;
+    bool solid = true;
+    bool hideable = false;     // за этим можно спрятаться
+    u8 layer = 0;              // 0 пол (ковры), 1 предметы, 2 над всем (кроны)
+    Color tint = {255, 255, 255, 255};
+};
+
 // Здание: крыша, интерьер, комнаты (плавное раскрытие при входе).
 struct Building {
     const char* name = "";
@@ -71,7 +83,9 @@ struct Building {
     int roof = 0;                      // 0 двускатная, 1 плоская, 2 фальц, 3 навес
     bool noRoof = false;               // двор/навес
     int region = 0;                    // регион интерьера (MAP_*)
-    int openDay = 0;                   // день, когда локация открывается
+    int openDay = 0;                   // день, когда здесь начинается сюжет (вход всегда открыт)
+    int doorX = -1, doorY = -1;        // тайл входа (фасад/дверь)
+    const char* flavor = "";           // пояснение при первом входе вне сезона сюжета
     struct Room {
         const char* name = "";
         int x = 0, y = 0, w = 0, h = 0; // в тайлах
@@ -91,7 +105,9 @@ struct Map {
     std::string name;
     int w = 0, h = 0;
     std::vector<u8> tiles;
+    std::vector<u8> objSolid;          // твёрдые объекты (1 на тайл)
     std::vector<Prop> props;
+    std::vector<Obj> objects;
     std::vector<Building> buildings;
     std::vector<Vec2> spawns;
     bool outdoor = true;
@@ -107,7 +123,19 @@ struct Map {
         if (tx < 0 || ty < 0 || tx >= w || ty >= h) return;
         tiles[(size_t)ty * w + tx] = t;
     }
-    bool solidAt(int tx, int ty) const { return tileProps(at(tx, ty)).solid; }
+    void addObj(const Obj& o) {
+        objects.push_back(o);
+        if (o.solid)
+            for (int y = o.ty; y < o.ty + o.th; y++)
+                for (int x = o.tx; x < o.tx + o.tw; x++)
+                    if (x >= 0 && y >= 0 && x < w && y < h)
+                        objSolid[(size_t)y * w + x] = 1;
+    }
+    bool solidAt(int tx, int ty) const {
+        if (tileProps(at(tx, ty)).solid) return true;
+        if (tx < 0 || ty < 0 || tx >= w || ty >= h) return true;
+        return objSolid[(size_t)ty * w + tx] != 0;
+    }
     bool opaqueAt(int tx, int ty) const { return tileProps(at(tx, ty)).opaque; }
     bool solidWorld(f32 x, f32 y) const {
         return solidAt((int)(x / TILE), (int)(y / TILE));

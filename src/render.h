@@ -42,6 +42,18 @@ struct Framebuffer {
     u32 at(int x, int y) const { return px[(size_t)y * w + x]; }
 };
 
+// --- текстуры/спрайты (PNG через stb_image) ---
+struct Texture {
+    std::vector<u32> px; // pack(Color): a<<24|r<<16|g<<8|b
+    int w = 0, h = 0;
+    bool valid() const { return w > 0 && h > 0; }
+};
+
+// Загрузка PNG: масштабирование box-фильтром (targetW/H, 0 = оригинал),
+// chromaKey — прозрачный фон по ярко-пурпурному (255,0,255).
+bool loadTexturePNG(Texture& out, const char* path, int targetW = 0, int targetH = 0,
+                    bool chromaKey = false);
+
 class Renderer {
 public:
     bool init();
@@ -79,6 +91,10 @@ public:
     void drawWorldRectA(f32 wx, f32 wy, f32 ww, f32 wh, Color c);
     void drawWorldCircle(f32 wx, f32 wy, f32 r, Color c);
     void drawWorldCircleA(f32 wx, f32 wy, f32 r, Color c);
+    // Спрайт/текстура в мировых координатах (nearest, с альфой).
+    // mod — множитель цвета/альфы (для фейдов крыш и оттенков).
+    void drawWorldTexture(const Texture& t, f32 wx, f32 wy, f32 ww, f32 wh);
+    void drawWorldTextureA(const Texture& t, f32 wx, f32 wy, f32 ww, f32 wh, Color mod);
 
     // --- персонаж (процедурный пиксель-арт) ---
     // pos — центр ног в мировых единицах, высота ~ 22 единицы.

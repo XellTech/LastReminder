@@ -3,6 +3,7 @@
 #include "platform.h"
 #include "audio.h"
 #include "game.h"
+#include "assets.h"
 #include <SDL.h>
 
 int runSelfTest(); // selftest.cpp
@@ -24,6 +25,7 @@ int main(int argc, char** argv) {
     if (selftest) {
         g_world.build();
         g_npcs.init();
+        g_assets.init();
         return runSelfTest();
     }
 
@@ -34,6 +36,7 @@ int main(int argc, char** argv) {
                         "Запускайте из каталога репозитория или установите: make install\n");
         return 1;
     }
+    g_assets.init();
     g_audio.init();
     g_world.build();
     g_game.init(true);
