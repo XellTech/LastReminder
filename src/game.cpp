@@ -228,7 +228,11 @@ void Game::update(f32 dt, const Input& in) {
             else if (pauseSel == 2) {
                 std::string dir = saveDir();
                 if (loadFrom((dir + "/manual.sav").c_str())) { ui = UiMode::Field; }
-            } else ui = UiMode::Field;
+            } else {
+                // «Выйти в меню» — в главное меню, а не обратно в игру.
+                ui = UiMode::Title;
+                titleMenuSel = 0;
+            }
         }
         if (in.pressed[Input::K_ESC]) ui = UiMode::Field;
         return;
@@ -362,15 +366,20 @@ void Game::update(f32 dt, const Input& in) {
             if (p.mode == MoveMode::Sneak) speed = 26;
             if (p.mode == MoveMode::Observe) speed = 18;
             if (p.mode == MoveMode::Hide) speed = 14;
-            Vec2 delta = mv * speed * dt;
+            // Плавный разгон/торможение: без резких рывков у препятствий.
+            walkVel = walkVel + (mv * speed - walkVel) * std::min(1.0f, dt * 9.0f);
+            Vec2 delta = walkVel * dt;
             Vec2 before = p.pos;
-            p.pos = g_world.collide(p.mapId, p.pos, {11, 6}, delta);
-            // Локации открываются по дням: запертые двери держат.
-            if (const Building* b = g_world.map().buildingAt(p.pos.x, p.pos.y)) {
-                if (b->openDay > p.day) {
-                    p.pos = before;
-                    message = "Дверь заперта.";
-                    messageT = 2.2f;
+            p.pos = g_world.collide(p.mapId, p.pos, {9, 5}, delta);
+            // Скольжение вдоль препятствия: если упёрлись — снимаем компоненту.
+            Vec2 moved = p.pos - before;
+            if (moved.len2() < delta.len2() * 0.04f) {
+                Vec2 slideX = g_world.collide(p.mapId, before, {9, 5}, {delta.x, 0});
+                Vec2 slideY = g_world.collide(p.mapId, before, {9, 5}, {0, delta.y});
+                if (std::fabs(slideX.x - before.x) > std::fabs(slideY.y - before.y)) {
+                    p.pos = slideX; walkVel.x *= 0.4f;
+                } else {
+                    p.pos = slideY; walkVel.y *= 0.4f;
                 }
             }
             p.facing = mv;
@@ -379,6 +388,9 @@ void Game::update(f32 dt, const Input& in) {
                 stepT = 0;
                 emitFootstep();
             }
+        } else {
+            // Плавная остановка.
+            walkVel = walkVel * std::max(0.0f, 1.0f - dt * 10.0f);
         }
 
         if (in.pressed[Input::K_E]) tryInteract();
@@ -417,13 +429,33 @@ void Game::update(f32 dt, const Input& in) {
     // Время идёт (реальное время — принцип 1).
     if (!dlg.active) advanceTime(dt * 1.0f);
 
-    // NPC и восприятие.
-    g_npcs.update(dt, nowMinutes(), p.day, rng);
+    // NPC и восприятие (во время диалога и паузы город замирает).
+    if (!dlg.active && ui != UiMode::Pause && ui != UiMode::Board)
+        g_npcs.update(dt, nowMinutes(), p.day, rng);
     // Регион — производная от позиции (единая карта).
     p.mapId = g_world.regionAt(p.pos.x, p.pos.y);
-    for (auto& n : g_npcs.all())
+    for (auto& n : g_npcs.all()) {
+        // В первый день Кайла нет в городе (дом закрыт) — появляется со 2-го.
+        if (n.role == NpcRole::Kyle) n.alive = (p.day >= 2);
         if (n.alive) n.mapId = g_world.regionAt(n.pos.x, n.pos.y);
+    }
     g_npcs.updatePerception(p.pos, p.mapId, p.mode, p.hidden);
+
+    // Пояснения мира: сюжет в местах начинается по дням, но ходить можно везде.
+    {
+        const Building* b = g_world.map().buildingAt(p.pos.x, p.pos.y);
+        if (b != lastBuilding) {
+            if (b && b->openDay > p.day && b->flavor && *b->flavor) {
+                std::string id = fmt("flavor_%s_%d", b->name, p.day);
+                if (!triggerFired(id)) {
+                    markTrigger(id);
+                    message = b->flavor;
+                    messageT = 3.2f;
+                }
+            }
+            lastBuilding = b;
+        }
+    }
 
     // Сюжетные узлы.
     storyTick(dt);
@@ -454,13 +486,16 @@ void Game::update(f32 dt, const Input& in) {
 
 void Game::tryInteract() {
     const Map& m = g_world.map(p.mapId);
-    // 1. Пропы рядом.
+    // 1. Пропы рядом (только по прямой видимости — не сквозь стены).
     const Prop* best = nullptr;
     f32 bestD = 36 * 36;
     for (auto& pr : m.props) {
         Vec2 c{(pr.tx + pr.tw * 0.5f) * TILE, (pr.ty + pr.th * 0.5f) * TILE};
         f32 d = vdist2(c, p.pos);
-        if (d < bestD) { bestD = d; best = &pr; }
+        if (d >= bestD) continue;
+        if (d > (TILE * 1.2f) * (TILE * 1.2f) &&
+            !g_world.lineOfSight(p.mapId, p.pos, c)) continue;
+        bestD = d; best = &pr;
     }
     // 2. NPC рядом — разговор важнее.
     Npc* near = nullptr;
@@ -495,9 +530,15 @@ void Game::tryInteract() {
         ui = UiMode::Board;
         break;
     case PropKind::OldPhone:
-        if (!p.oldPhoneCharged) {
-            message = "Телефон разряжен. Нужна зарядка.";
-            messageT = 2.2f;
+        if (!p.boxGivenDay1) {
+            // Телефон можно забрать в любой момент — он просто разряжен.
+            p.boxGivenDay1 = true;
+            p.inventory.push_back(Item::OldPhone);
+            message = "Ты достаёшь старый телефон из коробки. Он разряжен.";
+            messageT = 2.8f;
+        } else if (!p.oldPhoneCharged) {
+            message = "Телефон разряжен. Зарядка рядом — на столе.";
+            messageT = 2.4f;
         } else if (!p.oldPhoneRead) {
             p.oldPhoneRead = true;
             if (!p.clues[CLUE_EMIL_MESSAGE]) {
@@ -509,19 +550,18 @@ void Game::tryInteract() {
         }
         break;
     case PropKind::Charger:
-        if (!p.oldPhoneCharged &&
-            (p.held == Item::OldPhone ||
-             std::find(p.inventory.begin(), p.inventory.end(), Item::OldPhone) != p.inventory.end())) {
+        if (p.oldPhoneCharged) {
+            message = "Уже заряжено.";
+            messageT = 1.5f;
+        } else if (p.boxGivenDay1 ||
+                   std::find(p.inventory.begin(), p.inventory.end(), Item::OldPhone) != p.inventory.end()) {
             p.oldPhoneCharged = true;
-            message = "Старый телефон заряжен";
-            messageT = 2;
+            message = "Телефон заряжается. Проверь его в коробке.";
+            messageT = 2.4f;
             g_audio.emit2D(Sfx::PhoneOld, 0.7f);
-        } else if (p.oldPhoneCharged) {
-            message = "Уже заряжено";
-            messageT = 1.5f;
         } else {
-            message = "Нечего заряжать";
-            messageT = 1.5f;
+            message = "Зарядка. Подойдёт, если у тебя есть телефон.";
+            messageT = 2.2f;
         }
         break;
     case PropKind::GraveFlowers:
@@ -790,8 +830,16 @@ void Game::toggleHide() {
     for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++) {
             u8 t = m.at(tx + dx, ty + dy);
-            if (t == T_BUSH || t == T_TREE || t == T_CAR || t == T_KIOSK || t == T_SHELF) canHide = true;
+            if (t == T_BUSH || t == T_TREE || t == T_PINE || t == T_HEDGE) canHide = true;
         }
+    // Укрытия-объекты (деревья, машины, кусты).
+    if (!canHide) {
+        for (auto& o : m.objects) {
+            if (!o.hideable) continue;
+            f32 ox = (o.tx + o.tw * 0.5f) * TILE, oy = (o.ty + o.th * 0.5f) * TILE;
+            if (vdist2(Vec2{ox, oy}, p.pos) < (TILE * 2.2f) * (TILE * 2.2f)) { canHide = true; break; }
+        }
+    }
     if (!p.hidden && !canHide) {
         message = "Негде спрятаться";
         messageT = 1.8f;

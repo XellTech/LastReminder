@@ -1,10 +1,53 @@
 // Рендер: программный фреймбуфер, примитивы, процедурные спрайты, текст.
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "../third_party/stb/stb_truetype.h"
+#define STB_IMAGE_IMPLEMENTATION
+#include "../third_party/stb/stb_image.h"
 
 #include "render.h"
 #include <fstream>
 #include <unistd.h>
+
+// ============================ Texture ============================
+
+bool loadTexturePNG(Texture& out, const char* path, int targetW, int targetH, bool chromaKey) {
+    int w = 0, h = 0, comp = 0;
+    stbi_uc* data = stbi_load(path, &w, &h, &comp, 4);
+    if (!data || w <= 0 || h <= 0) {
+        if (data) stbi_image_free(data);
+        return false;
+    }
+    int tw = targetW > 0 ? targetW : w;
+    int th = targetH > 0 ? targetH : h;
+    out.px.assign((size_t)tw * th, 0);
+    out.w = tw;
+    out.h = th;
+    // Box-фильтр при уменьшении.
+    for (int y = 0; y < th; y++) {
+        int y0 = y * h / th, y1 = std::max(y0 + 1, (y + 1) * h / th);
+        for (int x = 0; x < tw; x++) {
+            int x0 = x * w / tw, x1 = std::max(x0 + 1, (x + 1) * w / tw);
+            u32 r = 0, g = 0, b = 0, a = 0, n = 0;
+            for (int sy = y0; sy < y1; sy++) {
+                for (int sx = x0; sx < x1; sx++) {
+                    const stbi_uc* p = data + ((size_t)sy * w + sx) * 4;
+                    r += p[0]; g += p[1]; b += p[2]; a += p[3];
+                    n++;
+                }
+            }
+            r /= n; g /= n; b /= n; a /= n;
+            if (chromaKey) {
+                // Пурпурный фон → прозрачный; полупурпурные края → частичная альфа.
+                int ms = (int)std::min(r, b) - (int)g;
+                if (ms > 110) a = 0;
+                else if (ms > 40) a = a * (110 - ms) / 70;
+            }
+            out.px[(size_t)y * tw + x] = (a << 24) | (r << 16) | (g << 8) | b;
+        }
+    }
+    stbi_image_free(data);
+    return true;
+}
 
 // ============================ Font ============================
 
@@ -316,6 +359,51 @@ void Renderer::drawWorldCircle(f32 wx, f32 wy, f32 r, Color c) {
 void Renderer::drawWorldCircleA(f32 wx, f32 wy, f32 r, Color c) {
     Vec2 a = worldToScreen({wx, wy});
     fillCircleA((int)a.x, (int)a.y, (int)(r * zoom), c);
+}
+
+void Renderer::drawWorldTexture(const Texture& t, f32 wx, f32 wy, f32 ww, f32 wh) {
+    drawWorldTextureA(t, wx, wy, ww, wh, rgba(255, 255, 255, 255));
+}
+
+void Renderer::drawWorldTextureA(const Texture& t, f32 wx, f32 wy, f32 ww, f32 wh, Color mod) {
+    if (!t.valid()) return;
+    Vec2 a = worldToScreen({wx, wy});
+    int x0 = (int)a.x, y0 = (int)a.y;
+    int w = (int)(ww * zoom + 0.5f), h = (int)(wh * zoom + 0.5f);
+    if (w < 1) w = 1;
+    if (h < 1) h = 1;
+    int sx0 = std::max(0, -x0), sy0 = std::max(0, -y0);
+    int sx1 = std::min(w, frame.w - x0), sy1 = std::min(h, frame.h - y0);
+    if (sx0 >= sx1 || sy0 >= sy1) return;
+    const u32 modA = mod.a;
+    for (int yy = sy0; yy < sy1; yy++) {
+        int ty = (int)((i64)yy * t.h / h);
+        if (ty >= t.h) ty = t.h - 1;
+        u32* row = &frame.px[(size_t)(y0 + yy) * frame.w + (x0 + sx0)];
+        const u32* trow = &t.px[(size_t)ty * t.w];
+        for (int xx = sx0; xx < sx1; xx++, row++) {
+            int tx = (int)((i64)xx * t.w / w);
+            if (tx >= t.w) tx = t.w - 1;
+            u32 sp = trow[tx];
+            u32 sa = (sp >> 24) & 255;
+            if (!sa) continue;
+            if (modA != 255) sa = sa * modA / 255;
+            if (!sa) continue;
+            if (sa == 255 && mod.r == 255 && mod.g == 255 && mod.b == 255) {
+                *row = sp;
+                continue;
+            }
+            u32 dp = *row;
+            u32 sr = (((sp >> 16) & 255) * mod.r / 255) * sa / 255;
+            u32 sg = (((sp >> 8) & 255) * mod.g / 255) * sa / 255;
+            u32 sb = ((sp & 255) * mod.b / 255) * sa / 255;
+            u32 inv = 255 - sa;
+            u32 dr = ((dp >> 16) & 255) * inv / 255;
+            u32 dg = ((dp >> 8) & 255) * inv / 255;
+            u32 db = (dp & 255) * inv / 255;
+            *row = (255u << 24) | ((sr + dr) << 16) | ((sg + dg) << 8) | (sb + db);
+        }
+    }
 }
 
 // --- персонаж ---
